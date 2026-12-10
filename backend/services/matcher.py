@@ -88,12 +88,13 @@ class ProductMatcher:
         return re.sub(r'\s+', ' ', text).strip()
 
     def get_brand(self, text):
-        """Detecta la marca en un texto de nombre de producto."""
+        """Detecta la marca en un texto usando límites de palabra para evitar falsos positivos."""
         text_normalized = self.remove_accents(text.lower())
-        for brand in self.brands:
+        # Ordenar por longitud descendente para priorizar marcas compuestas (ej. "Rocky Mountain", "Santa Cruz")
+        for brand in sorted(self.brands, key=len, reverse=True):
             brand_normalized = self.remove_accents(brand.lower())
-            if brand_normalized in text_normalized:
-                return brand
+            if re.search(r'\b' + re.escape(brand_normalized) + r'\b', text_normalized):
+                return self.brand_aliases.get(brand_normalized, brand)
         return "Unknown"
 
     def extract_wheel_size(self, text):
@@ -164,10 +165,10 @@ class ProductMatcher:
         """
         combined = f"{brand} {model}"
         normalized = self.normalize(combined)
-        # Remover brand aliases
+        # Remover brand aliases solo como palabras completas (evita corromper "haro" -> "h")
         for alias, replacement in self.brand_aliases.items():
-            normalized = normalized.replace(alias, replacement).strip()
-        return normalized
+            normalized = re.sub(r'\b' + re.escape(alias) + r'\b', replacement.lower(), normalized)
+        return re.sub(r'\s+', ' ', normalized).strip()
 
     def categorize_by_name(self, name):
         """

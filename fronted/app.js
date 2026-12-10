@@ -178,6 +178,7 @@ const state = {
         aliexpressQuickFilter: 'all'
     },
     compare: [],       // IDs de productos en comparador (max 3)
+    rotationSeed: Math.floor(Math.random() * 1000000) + 1,
     currentPage: 1,
     totalPages: 1,
     itemsPerPage: lowPowerDevice ? 8 : 12,
@@ -229,6 +230,21 @@ function getCachedAuthUserProfile() {
 
 function clearAuthUserProfileCache() {
     localStorage.removeItem(AUTH_USER_CACHE_KEY);
+}
+
+function formatPriceFreshnessBadge(lastUpdated) {
+    if (!lastUpdated) return '';
+    const parsed = new Date(String(lastUpdated).replace(' ', 'T') + (String(lastUpdated).includes('T') || String(lastUpdated).includes('Z') ? '' : 'Z'));
+    if (isNaN(parsed.getTime())) return '';
+    const diffDays = Math.floor((Date.now() - parsed.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays <= 0) {
+        return '<span style="font-size:0.68rem;color:#22c55e;font-weight:600;margin-left:0.4rem;"><i class="fa-solid fa-clock"></i> Verificado hoy</span>';
+    }
+    if (diffDays <= 14) {
+        return `<span style="font-size:0.68rem;color:var(--text-dim);margin-left:0.4rem;"><i class="fa-solid fa-clock"></i> Hace ${diffDays}d</span>`;
+    }
+    const label = parsed.toLocaleDateString('es-CL', { month: 'short', year: 'numeric' });
+    return `<span style="font-size:0.68rem;color:#f59e0b;font-weight:600;margin-left:0.4rem;" title="Precio referencial: valida en la tienda antes de comprar"><i class="fa-solid fa-circle-info"></i> Ref. ${label}</span>`;
 }
 
 const formatCLP = (num) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(num);
@@ -2140,6 +2156,7 @@ openProductDetail = window.openProductDetail = function(productId) {
             const stockTag = inStock 
                 ? '<span class="stock-tag in-stock"><i class="fa-solid fa-check"></i> En Stock</span>'
                 : '<span class="stock-tag out-of-stock"><i class="fa-solid fa-ban"></i> Sin Stock</span>';
+            const freshnessTag = formatPriceFreshnessBadge(offer.lastUpdated);
             const btnClass = inStock ? 'btn-goto' : 'btn-goto btn-goto-nostock';
             const btnText = inStock 
                 ? 'Ver en tienda <i class="fa-solid fa-arrow-up-right-from-square"></i>'
@@ -2151,6 +2168,7 @@ openProductDetail = window.openProductDetail = function(productId) {
             <span class="modal-store-name" style="display: flex; align-items: center; flex-wrap: wrap;">
                 ${getStoreDot(offer.storeKey)} ${offer.store}
                 ${stockTag}
+                ${freshnessTag}
                 ${renderStoreRating(offer.storeKey)}
             </span>
             <div class="modal-price-col">
@@ -2304,6 +2322,9 @@ openProductDetail = window.openProductDetail = function(productId) {
                 </div>
 
                 <div id="tab-precios" class="tab-panel active">
+                    <div id="live-price-status-bar" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.75rem;color:var(--text-dim);margin-bottom:0.55rem;">
+                        <span id="live-price-status-text"><i class="fa-solid fa-rotate fa-spin" style="color:var(--primary);margin-right:0.35rem;"></i>Verificando precio y stock en vivo...</span>
+                    </div>
                     ${stockBannerHtml}
                     <div class="modal-offers-list">${offersHtml}</div>
                     ${alertHtml}
@@ -2321,7 +2342,44 @@ openProductDetail = window.openProductDetail = function(productId) {
 
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
+    modal.dataset.activeProductId = String(productId);
     initInteractiveChart(product);
+
+    // Verificación en vivo no bloqueante contra la tienda real (con cooldown de 5 min en servidor)
+    if (!product._liveRefreshing) {
+        product._liveRefreshing = true;
+        fetch(`${API_BASE_URL}/api/producto/${productId}/refresh-price`, { method: 'POST' })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (!data || !Array.isArray(data.offers)) return;
+                const prevSig = JSON.stringify((product.offers || []).map(o => [o.store, o.price, o.oldPrice, o.stock]));
+                const newSig = JSON.stringify(data.offers.map(o => [o.store, o.price, o.oldPrice, o.stock]));
+                const statusEl = document.getElementById('live-price-status-text');
+                if (prevSig !== newSig && data.offers.length > 0) {
+                    product.offers = data.offers.map(o => ({ ...o, history: (product.offers.find(po => po.store === o.store)?.history || []) }));
+                    product.has_stock = data.offers.some(o => o.stock === 1);
+                    product.hasStock = product.has_stock;
+                    if (modal.classList.contains('active') && modal.dataset.activeProductId === String(productId)) {
+                        product._liveRefreshing = true;
+                        openProductDetail(productId);
+                        const refreshedEl = document.getElementById('live-price-status-text');
+                        if (refreshedEl) {
+                            refreshedEl.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#22c55e;margin-right:0.35rem;"></i>Precio y stock actualizados en vivo';
+                        }
+                    }
+                    render(false);
+                } else if (statusEl && modal.dataset.activeProductId === String(productId)) {
+                    statusEl.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#22c55e;margin-right:0.35rem;"></i>Precio verificado en vivo';
+                }
+            })
+            .catch(() => {
+                const statusEl = document.getElementById('live-price-status-text');
+                if (statusEl) statusEl.textContent = '';
+            })
+            .finally(() => {
+                setTimeout(() => { product._liveRefreshing = false; }, 10000);
+            });
+    }
 };
 
 closeModal = window.closeModal = function() {
@@ -2338,6 +2396,18 @@ switchTab = window.switchTab = function(btn, tabId) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(tabId).classList.add('active');
+};
+
+window.rotateCatalogBikes = function() {
+    state.rotationSeed = Math.floor(Math.random() * 1000000) + 1;
+    state.sortBy = 'relevant';
+    const sortSelect = document.getElementById('sort-select');
+    if (sortSelect) sortSelect.value = 'relevant';
+    state.currentPage = 1;
+    render(true);
+    if (typeof showToast === 'function') {
+        showToast('Mostrando nuevas bicicletas disponibles');
+    }
 };
 
 // =============================================
@@ -2951,6 +3021,10 @@ async function render(forceFetch = true) {
         if (state.sortBy) {
             params.append('sort_by', state.sortBy);
         }
+
+        if (state.sortBy === 'relevant' && !state.filters.search && state.rotationSeed) {
+            params.append('seed', String(state.rotationSeed));
+        }
         
         if (state.filters.spec) {
             params.append('spec', state.filters.spec);
@@ -3390,7 +3464,22 @@ function initInteractiveChart(product) {
         trackerDot.style.opacity = '1';
 
         // Update tooltip content
-        const formatCLP = (num) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(num);
+        function formatPriceFreshnessBadge(lastUpdated) {
+    if (!lastUpdated) return '';
+    const parsed = new Date(String(lastUpdated).replace(' ', 'T') + (String(lastUpdated).includes('T') || String(lastUpdated).includes('Z') ? '' : 'Z'));
+    if (isNaN(parsed.getTime())) return '';
+    const diffDays = Math.floor((Date.now() - parsed.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays <= 0) {
+        return '<span style="font-size:0.68rem;color:#22c55e;font-weight:600;margin-left:0.4rem;"><i class="fa-solid fa-clock"></i> Verificado hoy</span>';
+    }
+    if (diffDays <= 14) {
+        return `<span style="font-size:0.68rem;color:var(--text-dim);margin-left:0.4rem;"><i class="fa-solid fa-clock"></i> Hace ${diffDays}d</span>`;
+    }
+    const label = parsed.toLocaleDateString('es-CL', { month: 'short', year: 'numeric' });
+    return `<span style="font-size:0.68rem;color:#f59e0b;font-weight:600;margin-left:0.4rem;" title="Precio referencial: valida en la tienda antes de comprar"><i class="fa-solid fa-circle-info"></i> Ref. ${label}</span>`;
+}
+
+const formatCLP = (num) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(num);
         const isBestPrice = activePrice === histMin;
         
         tooltip.innerHTML = `

@@ -133,7 +133,7 @@
     <!-- Portada Cinematográfica (Hero con Video Silencioso) -->
     <header class="hero-premium">
         <div class="hero-bg-media" aria-hidden="true">
-            <video id="hero-bg-video" class="hero-bg-video" autoplay loop muted playsinline preload="auto"
+            <video id="hero-bg-video" class="hero-bg-video" autoplay loop muted playsinline preload="metadata"
                 poster="assets/hero-chile-bike.webp" disablepictureinpicture
                 controlslist="nodownload nofullscreen noremoteplayback">
                 <source src="assets/hero-video.mp4" type="video/mp4">
@@ -172,13 +172,11 @@
                     <div class="stores-track">
                         <div class="stores-track-group">
                             <button type="button" class="store-chip" onclick="filterByStoreChip('oxford')"><i class="fa-solid fa-bicycle"></i> Oxford Store</button>
-                            <button type="button" class="store-chip" onclick="filterByStoreChip('totem')"><i class="fa-solid fa-bicycle"></i> Totem Chile</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('ibikes')"><i class="fa-solid fa-bicycle"></i> iBikes</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('vidaurre')"><i class="fa-solid fa-bicycle"></i> Vidaurre Bikes</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('specialized')"><i class="fa-solid fa-bolt"></i> Specialized Chile</button>
-                            <button type="button" class="store-chip" onclick="filterByStoreChip('trek')"><i class="fa-solid fa-bicycle"></i> Trek</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('p3cycles')"><i class="fa-solid fa-bicycle"></i> P3 Cycles</button>
-                            <button type="button" class="store-chip" onclick="filterByStoreChip('canyon')"><i class="fa-solid fa-bicycle"></i> Canyon</button>
+                            <button type="button" class="store-chip" onclick="filterByStoreChip('canyon')"><i class="fa-solid fa-bicycle"></i> Canyon Chile</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('decathlon')"><i class="fa-solid fa-tag"></i> Decathlon</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('faucon')"><i class="fa-solid fa-bicycle"></i> Faucon Bikes</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('satiro')"><i class="fa-solid fa-bicycle"></i> Sátiro Bikes</button>
@@ -187,20 +185,19 @@
                             <button type="button" class="store-chip" onclick="filterByStoreChip('dsbikes')"><i class="fa-solid fa-bicycle"></i> DS Bikes</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('fullbike')"><i class="fa-solid fa-bicycle"></i> Full Bike</button>
                             <button type="button" class="store-chip" onclick="filterByStoreChip('sparta')"><i class="fa-solid fa-bicycle"></i> Sparta</button>
-                            <button type="button" class="store-chip" onclick="filterByStoreChip('falabella')"><i class="fa-solid fa-tag"></i> Falabella</button>
-                            <button type="button" class="store-chip" onclick="filterByStoreChip('ripley')"><i class="fa-solid fa-tag"></i> Ripley</button>
-                            <button type="button" class="store-chip" onclick="filterByStoreChip('paris')"><i class="fa-solid fa-tag"></i> Paris</button>
+                            <button type="button" class="store-chip" onclick="filterByStoreChip('bluebike')"><i class="fa-solid fa-bicycle"></i> BlueBike (Sunpeed)</button>
+                            <button type="button" class="store-chip" onclick="filterByStoreChip('java')"><i class="fa-solid fa-bicycle"></i> Java Bikes Chile</button>
+                            <button type="button" class="store-chip" onclick="filterByStoreChip('savachile')"><i class="fa-solid fa-bicycle"></i> Sava Bikes Chile</button>
+                            <button type="button" class="store-chip" onclick="filterByStoreChip('bikenew')"><i class="fa-solid fa-bicycle"></i> Bike New Sport</button>
                             <button type="button" class="store-chip" onclick="activateInternationalMode(event)"><i class="fa-solid fa-globe"></i> AliExpress</button>
                         </div>
                         <div class="stores-track-group" aria-hidden="true">
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('oxford')"><i class="fa-solid fa-bicycle"></i> Oxford Store</button>
-                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('totem')"><i class="fa-solid fa-bicycle"></i> Totem Chile</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('ibikes')"><i class="fa-solid fa-bicycle"></i> iBikes</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('vidaurre')"><i class="fa-solid fa-bicycle"></i> Vidaurre Bikes</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('specialized')"><i class="fa-solid fa-bolt"></i> Specialized Chile</button>
-                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('trek')"><i class="fa-solid fa-bicycle"></i> Trek</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('p3cycles')"><i class="fa-solid fa-bicycle"></i> P3 Cycles</button>
-                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('canyon')"><i class="fa-solid fa-bicycle"></i> Canyon</button>
+                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('canyon')"><i class="fa-solid fa-bicycle"></i> Canyon Chile</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('decathlon')"><i class="fa-solid fa-tag"></i> Decathlon</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('faucon')"><i class="fa-solid fa-bicycle"></i> Faucon Bikes</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('satiro')"><i class="fa-solid fa-bicycle"></i> Sátiro Bikes</button>
@@ -209,9 +206,10 @@
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('dsbikes')"><i class="fa-solid fa-bicycle"></i> DS Bikes</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('fullbike')"><i class="fa-solid fa-bicycle"></i> Full Bike</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('sparta')"><i class="fa-solid fa-bicycle"></i> Sparta</button>
-                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('falabella')"><i class="fa-solid fa-tag"></i> Falabella</button>
-                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('ripley')"><i class="fa-solid fa-tag"></i> Ripley</button>
-                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('paris')"><i class="fa-solid fa-tag"></i> Paris</button>
+                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('bluebike')"><i class="fa-solid fa-bicycle"></i> BlueBike (Sunpeed)</button>
+                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('java')"><i class="fa-solid fa-bicycle"></i> Java Bikes Chile</button>
+                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('savachile')"><i class="fa-solid fa-bicycle"></i> Sava Bikes Chile</button>
+                            <button type="button" class="store-chip" tabindex="-1" onclick="filterByStoreChip('bikenew')"><i class="fa-solid fa-bicycle"></i> Bike New Sport</button>
                             <button type="button" class="store-chip" tabindex="-1" onclick="activateInternationalMode(event)"><i class="fa-solid fa-globe"></i> AliExpress</button>
                         </div>
                     </div>
@@ -390,6 +388,9 @@
                     <div class="toolbar-actions">
                         <button class="btn-mobile-filters" onclick="toggleMobileFilters()" id="mobile-filter-trigger">
                             <i class="fa-solid fa-sliders"></i> Filtros
+                        </button>
+                        <button type="button" class="btn-toolbar-tool" onclick="rotateCatalogBikes()" title="Mostrar nuevas bicicletas en el inicio">
+                            <i class="fa-solid fa-shuffle"></i> Nuevas bicis
                         </button>
                         <button type="button" class="btn-toolbar-tool" onclick="openBikeAdvisorModal(event)" title="Encuentra tu bicicleta ideal en 3 pasos">
                             <i class="fa-solid fa-compass"></i> Asesor 3 pasos

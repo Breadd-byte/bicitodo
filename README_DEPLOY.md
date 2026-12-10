@@ -46,7 +46,7 @@ git push origin main
 5. Haz clic en **Run** (botón verde abajo a la derecha) para crear la tabla de alertas.
 6. Ve a **Project Settings** (el icono de engranaje) > **API** y copia:
    - **Project URL**
-   - **anon public API key**
+   - **service_role secret API key** *(requerida por las políticas RLS de `schema_supabase.sql`; nunca la expongas en el frontend)*
 
 ---
 
@@ -64,7 +64,7 @@ git push origin main
    - **Start Command:** `uvicorn api:app --host 0.0.0.0 --port $PORT`
 4. Abre la sección **Advanced** y añade las siguientes Variables de Entorno:
    - `SUPABASE_URL` = (La URL de tu proyecto de Supabase)
-   - `SUPABASE_KEY` = (La clave "anon public" de Supabase)
+   - `SUPABASE_SERVICE_ROLE_KEY` = (La clave "service_role secret" de Supabase, requerida por RLS)
 5. Haz clic en **Create Web Service**. Espera a que termine de compilar y copia la URL que te genera (ej. `https://bicitodo-api.onrender.com`).
 
 ---

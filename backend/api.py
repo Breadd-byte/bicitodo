@@ -1,5 +1,5 @@
 # api.py - Dynamic High-Performance FastAPI Backend for BiciTodo
-from fastapi import FastAPI, Query, HTTPException, Response
+from fastapi import FastAPI, Query, HTTPException, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -7,11 +7,19 @@ from supabase import create_client, Client
 import sqlite3
 import json
 import os
+import sys
 import mimetypes
 import re
+import threading
+import time
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timezone
 from collections import defaultdict
+
+# Asegurar imports locales tanto con `uvicorn api:app` como con `uvicorn backend.api:app` (Oracle Cloud)
+_BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
 
 # Register WebP mime type for consistent serving headers across operating systems
 mimetypes.add_type('image/webp', '.webp')
@@ -23,11 +31,26 @@ app = FastAPI(
 )
 
 # Configure CORS Middleware
+_default_origins = [
+    "https://bicitodo.cl",
+    "https://www.bicitodo.cl",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+]
+_extra_origins = [
+    o.strip()
+    for o in os.environ.get("CORS_ORIGINS", "").split(",")
+    if o.strip()
+]
+ALLOWED_ORIGINS = _default_origins + _extra_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Permite solicitudes desde cualquier origen para desarrollo local
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -51,9 +74,19 @@ if SUPABASE_URL and SUPABASE_KEY:
         print(f"[Supabase] Error de conexión: {e}")
 
 def get_db_connection():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 15000")
     return conn
+
+# Enable WAL mode once at startup for safer concurrent reads/writes
+if os.path.exists(DB_PATH):
+    try:
+        _init_conn = sqlite3.connect(DB_PATH, timeout=15.0)
+        _init_conn.execute("PRAGMA journal_mode = WAL")
+        _init_conn.close()
+    except Exception:
+        pass
 
 def build_product_summary(row, full_specs):
     parts = []
@@ -83,7 +116,15 @@ def build_product_summary(row, full_specs):
     return " • ".join(parts[:3])
 
 def normalize_store_key(store_name):
-    key = (store_name or "").lower().replace(" ", "").replace("_", "").replace("-", "")
+    key = (
+        (store_name or "")
+        .lower()
+        .replace(" ", "")
+        .replace("_", "")
+        .replace("-", "")
+        .replace("(", "")
+        .replace(")", "")
+    )
     aliases = {
         "oxfordstore": "oxford",
         "trekchile": "trek",
@@ -137,6 +178,10 @@ STORE_FILTER_ALIASES = {
     "fullbike": ["fullbike"],
     "p3cycles": ["p3cycles"],
     "canyon": ["canyonchile"],
+    "bluebike": ["bluebikesunpeedoficial"],
+    "java": ["javabikeschile"],
+    "savachile": ["savabikeschile"],
+    "bikenew": ["bikenewsport"],
 }
 
 def expand_store_filter_keys(store_keys):
@@ -150,7 +195,7 @@ def expand_store_filter_keys(store_keys):
     return expanded
 
 @app.get("/api/stats")
-async def get_stats():
+def get_stats():
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
@@ -175,7 +220,7 @@ async def ads_txt():
     return Response(content=content, media_type="text/plain")
 
 @app.get("/sitemap.xml")
-async def sitemap_xml():
+def sitemap_xml():
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
@@ -238,7 +283,7 @@ async def sitemap_xml():
         conn.close()
 
 @app.get("/api/productos")
-async def get_productos(
+def get_productos(
     page: int = Query(1, ge=1, description="Número de página"),
     limit: int = Query(20, ge=1, le=100, description="Productos por página"),
     tienda: str = Query(None, description="Filtrar por tienda o lista de tiendas (separadas por coma)"),
@@ -254,7 +299,8 @@ async def get_productos(
     internacional: bool = Query(None, description="Filtrar por internacional (AliExpress)"),
     quick_filter: str = Query(None, description="Filtro rápido de AliExpress: bestseller, toprated, trends, value"),
     producto_id: int = Query(None, description="Cargar un producto exacto por ID para enlaces compartibles"),
-    spec: str = Query(None, description="Filtrar por nivel de componente o especificación")
+    spec: str = Query(None, description="Filtrar por nivel de componente o especificación"),
+    seed: int = Query(None, description="Semilla de rotación para variar las bicicletas mostradas en el inicio")
 ):
     """
     Endpoint de búsqueda y paginación dinámico de alto rendimiento.
@@ -285,13 +331,15 @@ async def get_productos(
         # Filtro de tiendas (soporta múltiples separadas por coma)
         if tienda:
             stores_list = [
-                t.strip().lower().replace(" ", "").replace("_", "").replace("-", "")
+                t.strip().lower().replace(" ", "").replace("_", "").replace("-", "").replace("(", "").replace(")", "")
                 for t in tienda.split(",")
             ]
             stores_list = expand_store_filter_keys(stores_list)
             placeholders = ",".join("?" for _ in stores_list)
             # En la base de datos limpiamos el nombre para comparar con storeKey
-            where_clauses.append(f"LOWER(REPLACE(REPLACE(REPLACE(s.name, ' ', ''), '_', ''), '-', '')) IN ({placeholders})")
+            where_clauses.append(
+                f"LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(s.name, ' ', ''), '_', ''), '-', ''), '(', ''), ')', '')) IN ({placeholders})"
+            )
             where_params.extend(stores_list)
             
         # Filtro de marcas (soporta múltiples separadas por coma)
@@ -398,15 +446,23 @@ async def get_productos(
                 where_clauses.append("p.rating >= 4.5 AND pco.price_normal <= 50000")
 
         # Determinar si hay filtros activos
-        has_filters = 1 if (producto_id is not None or categoria or tienda or brand or tipo or aro or price_min is not None or price_max is not None or search or discount_min is not None or internacional is True or quick_filter) else 0
+        has_filters = 1 if (producto_id is not None or categoria or tienda or brand or tipo or aro or price_min is not None or price_max is not None or search or spec or discount_min is not None or internacional is True or quick_filter) else 0
 
         # Cláusula WHERE final
         where_sql = ""
         if where_clauses:
             where_sql = "WHERE " + " AND ".join(where_clauses)
 
-        # Ordenamiento dinámico (priorizando bicicletas y coincidencia exacta de marca/modelo al buscar)
-        order_sql = "ORDER BY stock DESC, CASE WHEN category = 'bicicletas' THEN 0 WHEN category = 'accesorios' THEN 1 ELSE 2 END, brand_match_rank ASC, rn ASC, store_id ASC"
+        # Semilla de rotación automática (cambia cada 15 min o según seed del cliente)
+        use_rotation = (sort_by == "relevant" and not search and producto_id is None)
+        rot_seed = ((seed if seed is not None else int(time.time() // 900)) & 0x7FFFFFFF) if use_rotation else 0
+
+        # Ordenamiento dinámico (priorizando stock, bicicletas y rotación equitativa entre tiendas)
+        order_sql = (
+            "ORDER BY stock DESC, CASE WHEN category = 'bicicletas' THEN 0 WHEN category = 'accesorios' THEN 1 ELSE 2 END, brand_match_rank ASC, rn ASC, store_rot_rank ASC"
+            if use_rotation
+            else "ORDER BY stock DESC, CASE WHEN category = 'bicicletas' THEN 0 WHEN category = 'accesorios' THEN 1 ELSE 2 END, brand_match_rank ASC, rn ASC, store_id ASC"
+        )
         if sort_by == "price-asc":
             order_sql = "ORDER BY price_normal ASC"
         elif sort_by == "price-desc":
@@ -494,7 +550,12 @@ async def get_productos(
                     ELSE 2
                 END as brand_match_rank,
                 (SELECT COUNT(*) FROM store_products spc WHERE spc.product_id = p.id) as offer_count,
-                ROW_NUMBER() OVER (PARTITION BY pco.store_id ORDER BY p.id DESC) as rn
+                ((pco.store_id * 2654435761 + ? * 1013904223) & 2147483647) as store_rot_rank,
+                ROW_NUMBER() OVER (
+                    PARTITION BY pco.store_id
+                    ORDER BY COALESCE(pco.stock, 1) DESC,
+                             CASE WHEN ? = 1 THEN ((p.id * 2654435761 + ? * 1013904223) & 2147483647) ELSE -p.id END ASC
+                ) as rn
             FROM products p
             JOIN ProductCheapestOffer pco ON p.id = pco.product_id AND pco.price_rn = 1
             JOIN stores s ON pco.store_id = s.id
@@ -506,13 +567,21 @@ async def get_productos(
         {order_sql}
         LIMIT ? OFFSET ?;
         """
-        # Añadir parámetros de ranking de marca/modelo, limit y offset
+        # Añadir parámetros de ranking de marca/modelo, rotación, filtros, limit y offset
         primary_tok = ""
         if search:
             raw_t = [t.strip().lower() for t in search.split() if t.strip() and t.strip().lower() not in {"bicicleta", "bicicletas", "bici", "bicis", "bike", "bikes", "de", "la", "el"}]
             primary_tok = raw_t[0] if raw_t else search.strip().lower()
         primary_like = f"%{primary_tok}%" if primary_tok else ""
-        main_params = [primary_tok, primary_like, primary_tok, primary_like] + list(where_params)
+        main_params = [
+            primary_tok,
+            primary_like,
+            primary_tok,
+            primary_like,
+            rot_seed,
+            1 if use_rotation else 0,
+            rot_seed,
+        ] + list(where_params)
         main_params.extend([limit, offset])
         
         cursor.execute(main_query, main_params)
@@ -627,9 +696,9 @@ async def get_productos(
                 "has_stock": any(o.get("stock", 1) == 1 for o in p_offers),
                 "hasStock": any(o.get("stock", 1) == 1 for o in p_offers),
                 "isInternational": bool(row["is_international"]),
-                "rating": row["rating"] or 4.5,
-                "sales_count": row["sales_count"] or 100,
-                "review_count": row["review_count"] or 15,
+                "rating": row["rating"] if row["rating"] is not None else 0,
+                "sales_count": row["sales_count"] or 0,
+                "review_count": row["review_count"] or 0,
                 "discount_percent": row["discount_percent"] or 0
             }
             productos_list.append(product_obj)
@@ -677,13 +746,29 @@ async def get_productos(
     finally:
         conn.close()
 
-def check_and_update_news():
+_news_update_lock = threading.Lock()
+_news_update_running = False
+
+def _run_news_update_background():
+    global _news_update_running
     try:
-        # Check if table exists and has recent entries
-        conn = sqlite3.connect(DB_PATH)
+        from update_news import update_news
+        update_news()
+    except Exception as e:
+        print(f"[News] Background update failed: {e}")
+    finally:
+        with _news_update_lock:
+            _news_update_running = False
+
+def check_and_update_news():
+    global _news_update_running
+    with _news_update_lock:
+        if _news_update_running:
+            return
+    try:
+        conn = get_db_connection()
         cursor = conn.cursor()
         
-        # Check if news table exists
         cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='news'")
         table_exists = cursor.fetchone()
         
@@ -691,23 +776,18 @@ def check_and_update_news():
         if not table_exists:
             should_update = True
         else:
-            # Check how many items we have
             cursor.execute("SELECT COUNT(*) FROM news")
             count = cursor.fetchone()[0]
             if count == 0:
                 should_update = True
             else:
-                # Check when it was last updated
                 cursor.execute("SELECT MAX(last_updated) FROM news")
                 last_updated_str = cursor.fetchone()[0]
                 if last_updated_str:
-                    from datetime import datetime, timezone
                     try:
-                        # SQLite CURRENT_TIMESTAMP is in UTC
                         last_updated = datetime.strptime(last_updated_str.split(".")[0], "%Y-%m-%d %H:%M:%S")
-                        now = datetime.utcnow()
+                        now = datetime.now(timezone.utc).replace(tzinfo=None)
                         delta = now - last_updated
-                        # Update if older than 12 hours
                         if delta.total_seconds() > 12 * 3600:
                             should_update = True
                     except Exception:
@@ -717,12 +797,12 @@ def check_and_update_news():
         conn.close()
         
         if should_update:
+            with _news_update_lock:
+                if _news_update_running:
+                    return
+                _news_update_running = True
             print("[News] Triggering automatic background news update...")
-            from update_news import update_news
-            import asyncio
-            # Run in a background thread to avoid blocking the API request
-            loop = asyncio.get_event_loop()
-            loop.run_in_executor(None, update_news)
+            threading.Thread(target=_run_news_update_background, daemon=True).start()
     except Exception as e:
         print(f"[News] Error checking/updating news in background: {e}")
 
@@ -784,7 +864,7 @@ FALLBACK_NEWS = [
 ]
 
 @app.get("/api/novedades")
-async def get_novedades():
+def get_novedades():
     # Trigger background check/update
     check_and_update_news()
     
@@ -891,8 +971,29 @@ def get_product_alert_snapshot(product_id: int):
     finally:
         conn.close()
 
+_alert_rate_lock = threading.Lock()
+_alert_rate_hits = defaultdict(list)
+ALERT_RATE_LIMIT = 10
+ALERT_RATE_WINDOW_SEC = 600
+
+def _check_alert_rate_limit(client_ip: str):
+    now = time.time()
+    cutoff = now - ALERT_RATE_WINDOW_SEC
+    with _alert_rate_lock:
+        recent = [ts for ts in _alert_rate_hits[client_ip] if ts > cutoff]
+        if len(recent) >= ALERT_RATE_LIMIT:
+            _alert_rate_hits[client_ip] = recent
+            raise HTTPException(
+                status_code=429,
+                detail="Demasiadas solicitudes de alerta. Intenta nuevamente en unos minutos."
+            )
+        recent.append(now)
+        _alert_rate_hits[client_ip] = recent
+
 @app.post("/api/crear-alerta")
-async def crear_alerta(alerta: AlertaSchema):
+def crear_alerta(alerta: AlertaSchema, request: Request):
+    client_ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "unknown"))
+    _check_alert_rate_limit(client_ip)
     if not supabase_client:
         raise HTTPException(
             status_code=503, 
@@ -953,6 +1054,124 @@ async def crear_alerta(alerta: AlertaSchema):
         raise HTTPException(status_code=500, detail=f"Error al registrar alerta en Supabase: {str(e)}")
 
 # Montar los archivos estáticos del servidor (Imágenes locales)
+_product_refresh_lock = threading.Lock()
+_product_refresh_ts = {}
+PRODUCT_REFRESH_COOLDOWN_SEC = 300
+
+@app.get("/api/precios/status")
+def get_live_price_status():
+    from live_price_rotator import load_status
+    conn = get_db_connection()
+    try:
+        stores = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT s.name,
+                       COUNT(sp.id) AS total_offers,
+                       SUM(CASE WHEN COALESCE(sp.stock, 1) = 1 THEN 1 ELSE 0 END) AS in_stock,
+                       MAX(sp.last_updated) AS last_updated
+                FROM stores s
+                LEFT JOIN store_products sp ON sp.store_id = s.id
+                GROUP BY s.id
+                ORDER BY total_offers DESC
+                """
+            ).fetchall()
+        ]
+        return {
+            "rotator_enabled": os.environ.get("ENABLE_LIVE_PRICE_ROTATOR", "1") != "0",
+            "last_rotation": load_status(),
+            "stores": stores,
+        }
+    finally:
+        conn.close()
+
+@app.post("/api/producto/{product_id}/refresh-price")
+def refresh_product_price_live(product_id: int):
+    if product_id <= 0:
+        raise HTTPException(status_code=400, detail="Producto inválido.")
+
+    now = time.time()
+    cached = False
+    with _product_refresh_lock:
+        last_ts = _product_refresh_ts.get(product_id, 0)
+        if now - last_ts < PRODUCT_REFRESH_COOLDOWN_SEC:
+            cached = True
+        else:
+            _product_refresh_ts[product_id] = now
+
+    stats = None
+    if not cached:
+        try:
+            from live_price_rotator import refresh_product_live
+            stats = refresh_product_live(product_id)
+            if stats is None:
+                raise HTTPException(status_code=404, detail="Producto sin ofertas registradas.")
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error al verificar precio en vivo: {str(e)}")
+
+    conn = get_db_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT sp.price_normal, sp.price_card, sp.url, sp.image_url, sp.stock, sp.last_updated, s.name AS store_name
+            FROM store_products sp
+            JOIN stores s ON s.id = sp.store_id
+            WHERE sp.product_id = ? AND sp.price_normal >= 500
+            ORDER BY COALESCE(sp.stock, 1) DESC, sp.price_normal ASC
+            """,
+            (product_id,),
+        ).fetchall()
+        offers = [
+            {
+                "store": o["store_name"],
+                "storeKey": normalize_store_key(o["store_name"]),
+                "price": o["price_normal"],
+                "oldPrice": o["price_card"],
+                "url": o["url"],
+                "imageUrl": o["image_url"],
+                "stock": 1 if o["stock"] is None else int(o["stock"]),
+                "lastUpdated": o["last_updated"],
+            }
+            for o in rows
+        ]
+        return {"status": "ok", "cached": cached, "stats": stats, "offers": offers}
+    finally:
+        conn.close()
+
+_bg_rotator_started = False
+_bg_rotator_lock = threading.Lock()
+
+def _background_price_rotator_loop():
+    interval = int(os.environ.get("LIVE_PRICE_ROTATION_INTERVAL_SEC", "900"))
+    html_batch = int(os.environ.get("LIVE_PRICE_HTML_BATCH", "25"))
+    shopify_every = int(os.environ.get("LIVE_PRICE_SHOPIFY_EVERY_CYCLES", "4"))
+    cycle = 0
+    # Esperar 30s tras el arranque para no retrasar el inicio del servidor
+    time.sleep(30)
+    while True:
+        cycle += 1
+        do_shopify = (cycle == 1) or (cycle % max(1, shopify_every) == 0)
+        try:
+            from live_price_rotator import run_rotation_cycle
+            run_rotation_cycle(include_shopify=do_shopify, html_batch_size=html_batch, workers=4)
+        except Exception as exc:
+            print(f"[LivePriceRotator] Error en ciclo #{cycle}: {exc}")
+        time.sleep(max(120, interval))
+
+@app.on_event("startup")
+def start_background_price_rotator():
+    global _bg_rotator_started
+    if os.environ.get("ENABLE_LIVE_PRICE_ROTATOR", "1") == "0":
+        return
+    with _bg_rotator_lock:
+        if _bg_rotator_started:
+            return
+        _bg_rotator_started = True
+    threading.Thread(target=_background_price_rotator_loop, daemon=True, name="LivePriceRotator").start()
+
 static_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
 os.makedirs(os.path.join(static_dir, "images"), exist_ok=True)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")

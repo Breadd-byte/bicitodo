@@ -10,6 +10,12 @@ backend/firebase-key.json
 *.out.log
 fronted/netlify.toml
 backend/database/*backup*.db
+backend/database/bicitodo.db-wal
+backend/database/bicitodo.db-shm
+fronted/data_backup_*.json
+static/images/*.webp
+static/images/*.jpg
+static/images/*.png
 *.bak
 *.bak*
 backups/
