@@ -411,7 +411,7 @@ function getChileSeasonalEvents(year) {
             label: 'Especial Navidad',
             badge: 'Navidad',
             icon: 'fa-gift',
-            bannerText: '🎄 Especial Navidad Ciclismo Chile — mejores ofertas terminan en:',
+            bannerText: '🎄 Especial Navidad Ciclismo — termina en',
             ctaText: 'Ver Ofertas de Navidad',
             minDiscount: 15,
             start: new Date(year, 11, 10, 0, 0, 0),
@@ -761,21 +761,52 @@ function injectCyberCSS() {
         #cyber-countdown-banner.banner-navidad .cyber-banner-inner {
             position: relative;
             z-index: 3;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0.25rem 1.25rem 0.1rem;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex-wrap: wrap !important;
+            gap: 0.65rem 1.15rem !important;
+            font-size: 0.92rem !important;
+            font-weight: 600 !important;
+            color: #f8fafc !important;
+            text-align: center !important;
         }
         #cyber-countdown-banner.banner-navidad .cyber-banner-clock {
-            background: rgba(10, 14, 23, 0.65) !important;
-            border: 1px solid rgba(251, 191, 36, 0.45) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0.34rem 0.95rem !important;
+            border-radius: 999px !important;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+            font-size: 0.88rem !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.05em !important;
+            white-space: nowrap !important;
+            background: rgba(8, 12, 22, 0.72) !important;
+            border: 1px solid rgba(251, 191, 36, 0.5) !important;
             color: #fde68a !important;
-            box-shadow: 0 0 12px rgba(251, 191, 36, 0.2) !important;
+            box-shadow: 0 2px 12px rgba(251, 191, 36, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
         }
         #cyber-countdown-banner.banner-navidad .btn-cyber-banner {
-            background: linear-gradient(120deg, #dc2626 0%, #b91c1c 45%, #f59e0b 100%) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0.44rem 1.2rem !important;
+            border-radius: 999px !important;
+            font-size: 0.84rem !important;
+            letter-spacing: 0.01em !important;
+            cursor: pointer !important;
+            white-space: nowrap !important;
+            background: linear-gradient(120deg, #dc2626 0%, #b91c1c 50%, #f59e0b 100%) !important;
             background-size: 200% auto !important;
             color: #ffffff !important;
-            border: 1px solid rgba(254, 240, 138, 0.55) !important;
-            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45) !important;
+            border: 1px solid rgba(254, 240, 138, 0.6) !important;
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.42) !important;
             font-weight: 800 !important;
-            transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-position 0.3s ease !important;
         }
         #cyber-countdown-banner.banner-navidad .btn-cyber-banner:hover {
             transform: translateY(-1px) scale(1.03);
