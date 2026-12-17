@@ -411,8 +411,8 @@ function getChileSeasonalEvents(year) {
             label: 'Especial Navidad',
             badge: 'Navidad',
             icon: 'fa-gift',
-            bannerText: '🎄 Especial Navidad Ciclismo — termina en',
-            ctaText: 'Ver Ofertas de Navidad',
+            bannerText: '🎁 ¡Nuevas ofertas navideñas en bicicletas y equipamiento!',
+            ctaText: 'Descubrir ofertas de Navidad →',
             minDiscount: 15,
             start: new Date(year, 11, 10, 0, 0, 0),
             end: new Date(year, 11, 24, 23, 59, 59)
@@ -683,11 +683,34 @@ function injectCyberCSS() {
         #cyber-countdown-banner.banner-navidad {
             position: relative !important;
             overflow: hidden !important;
-            background: linear-gradient(135deg, #071e14 0%, #2b0b16 50%, #092017 100%) !important;
-            border-bottom: 1px solid rgba(251, 191, 36, 0.42) !important;
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(251, 191, 36, 0.2) !important;
-            padding-top: 22px !important;
-            padding-bottom: 12px !important;
+            max-width: 1020px !important;
+            margin: 14px auto 12px !important;
+            border-radius: 18px !important;
+            background: radial-gradient(circle at 50% 0%, rgba(185, 28, 28, 0.34), transparent 65%),
+                        linear-gradient(135deg, #071e14 0%, #260a14 50%, #092017 100%) !important;
+            border: 1px solid rgba(251, 191, 36, 0.5) !important;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 28px rgba(251, 191, 36, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+            padding: 26px 20px 16px !important;
+        }
+        @media (max-width: 1060px) {
+            #cyber-countdown-banner.banner-navidad {
+                margin: 10px 12px !important;
+            }
+        }
+        .xmas-new-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.24rem 0.72rem;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.55);
+            color: #fde68a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            animation: pulse 2.4s ease-in-out infinite;
         }
         .xmas-garland-wrap {
             position: absolute;
@@ -761,18 +784,25 @@ function injectCyberCSS() {
         #cyber-countdown-banner.banner-navidad .cyber-banner-inner {
             position: relative;
             z-index: 3;
-            max-width: 1200px;
+            max-width: 960px;
             margin: 0 auto;
-            padding: 0.25rem 1.25rem 0.1rem;
+            padding: 0.15rem 0.5rem 0;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0.65rem !important;
+            font-size: clamp(0.95rem, 2vw, 1.12rem) !important;
+            font-weight: 700 !important;
+            color: #f8fafc !important;
+            text-align: center !important;
+        }
+        #cyber-countdown-banner.banner-navidad .xmas-banner-actions {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
             flex-wrap: wrap !important;
-            gap: 0.65rem 1.15rem !important;
-            font-size: 0.92rem !important;
-            font-weight: 600 !important;
-            color: #f8fafc !important;
-            text-align: center !important;
+            gap: 0.75rem !important;
         }
         #cyber-countdown-banner.banner-navidad .cyber-banner-clock {
             display: inline-flex !important;
@@ -944,6 +974,24 @@ function ensureXmasGarlandDecor(bannerEl) {
         flake.style.animationDelay = `${(i * 0.85).toFixed(2)}s`;
         bannerEl.appendChild(flake);
     });
+
+    const inner = bannerEl.querySelector('.cyber-banner-inner');
+    if (inner && !inner.querySelector('.xmas-new-pill')) {
+        const pill = document.createElement('div');
+        pill.className = 'xmas-new-pill';
+        pill.innerHTML = '<i class="fa-solid fa-sparkles"></i> ✨ NUEVO · ESPECIAL NAVIDAD EN VIVO';
+        inner.prepend(pill);
+
+        const clock = inner.querySelector('#cyber-banner-clock');
+        const btn = inner.querySelector('.btn-cyber-banner');
+        if (clock && btn && !inner.querySelector('.xmas-banner-actions')) {
+            const row = document.createElement('div');
+            row.className = 'xmas-banner-actions';
+            row.appendChild(clock);
+            row.appendChild(btn);
+            inner.appendChild(row);
+        }
+    }
 }
 
 function checkCyberStatus() {
