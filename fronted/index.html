@@ -423,19 +423,6 @@
                     </div>
                 </div>
 
-                <!-- Google AdSense / Sponsor Slot Superior -->
-                <div class="ad-placement-slot ad-catalog-top" id="ad-catalog-top-slot" aria-label="Espacio Publicitario">
-                    <span class="ad-label-tag">Publicidad</span>
-                    <div class="ad-unit-inner">
-                        <ins class="adsbygoogle"
-                             style="display:block"
-                             data-ad-client="ca-pub-1456280662997557"
-                             data-ad-slot="auto"
-                             data-ad-format="horizontal"
-                             data-full-width-responsive="true"></ins>
-                    </div>
-                </div>
-
                 <div class="product-grid" id="catalog-grid">
                     <!-- Products rendered by JS -->
                 </div>
@@ -483,20 +470,47 @@
     <!-- Toast -->
     <div id="toast"></div>
 
-    <!-- Google AdSense / Sponsor Slot Pre-Footer -->
-    <div class="ad-placement-slot ad-pre-footer" id="ad-pre-footer-slot" aria-label="Espacio Publicitario">
-        <div class="ad-pre-footer-inner">
-            <span class="ad-label-tag">Publicidad</span>
-            <div class="ad-unit-inner">
-                <ins class="adsbygoogle"
-                     style="display:block"
-                     data-ad-client="ca-pub-1456280662997557"
-                     data-ad-slot="auto"
-                     data-ad-format="auto"
-                     data-full-width-responsive="true"></ins>
+    <!-- Sección Editorial: Guía rápida de compra y Preguntas Frecuentes -->
+    <section class="editorial-home-section" aria-label="Guía de compra de bicicletas en Chile" style="max-width:1200px;margin:3.5rem auto 2.5rem;padding:0 1.5rem;">
+        <div style="background:rgba(18,24,38,0.72);border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:2.2rem 2rem;">
+            <span style="display:inline-block;font-size:0.75rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#20c968;margin-bottom:0.6rem;">Guía independiente para ciclistas en Chile</span>
+            <h2 style="font-family:'Poppins',sans-serif;font-size:clamp(1.4rem,2.6vw,1.9rem);margin:0 0 1rem;color:#f8fafc;">¿Cómo elegir tu próxima bicicleta al mejor precio en Chile?</h2>
+            <p style="color:#94a3b8;line-height:1.7;margin:0 0 1.6rem;">
+                En <strong>BiciTodo.cl</strong> monitoreamos diariamente más de 7.000 bicicletas, repuestos y accesorios en tiendas chilenas especializadas (Oxford Store, CrossMountain, Faucon Bikes, Specialized Chile, Canyon Chile, Copenhague, BlueBike, Full Bike, Sparta, P3 Cycles y más) para que puedas comparar especificaciones reales, verificar stock y revisar el historial de precios antes de comprar.
+            </p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;margin-bottom:1.8rem;">
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:1.2rem;">
+                    <h3 style="font-size:1rem;color:#f8fafc;margin:0 0 0.5rem;">1. Define tu terreno real</h3>
+                    <p style="font-size:0.9rem;color:#94a3b8;line-height:1.6;margin:0;">Para cerro y senderos chilenos (San Cristóbal, Manquehue, Parque Metropolitano o precordillera), busca una <strong>MTB aro 29</strong> con frenos hidráulicos. Para ciudad y ciclovías, una <strong>urbana o híbrida</strong> liviana; para pavimento + ripio, una <strong>Gravel</strong>.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:1.2rem;">
+                    <h3 style="font-size:1rem;color:#f8fafc;margin:0 0 0.5rem;">2. Calcula tu talla antes de pagar</h3>
+                    <p style="font-size:0.9rem;color:#94a3b8;line-height:1.6;margin:0;">Un cuadro de talla incorrecta genera dolor lumbar y de rodillas. Usa nuestra <a href="/bikefit.html" style="color:#20c968;font-weight:700;">Calculadora BikeFit gratuita</a> ingresando tu estatura y entrepierna para saber tu talla exacta (S, M, L o XL).</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:1.2rem;">
+                    <h3 style="font-size:1rem;color:#f8fafc;margin:0 0 0.5rem;">3. Compara transmisión y frenos</h3>
+                    <p style="font-size:0.9rem;color:#94a3b8;line-height:1.6;margin:0;">Dos bicicletas con precio similar pueden tener gamas muy distintas (por ejemplo Shimano Tourney vs CUES o Deore). Revisa nuestras <a href="/blog/" style="color:#20c968;font-weight:700;">Guías Técnicas del Blog</a> y usa el comparador lado a lado.</p>
+                </div>
+            </div>
+            <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:1.4rem;">
+                <h3 style="font-family:'Poppins',sans-serif;font-size:1.1rem;color:#f8fafc;margin:0 0 0.9rem;">Preguntas frecuentes</h3>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;font-size:0.9rem;color:#94a3b8;line-height:1.6;">
+                    <div>
+                        <strong style="color:#e2e8f0;display:block;margin-bottom:0.25rem;">¿BiciTodo vende bicicletas directamente?</strong>
+                        No. BiciTodo es un comparador independiente y gratuito: te mostramos el precio real y el enlace directo a la tienda oficial chilena donde compras con garantía local.
+                    </div>
+                    <div>
+                        <strong style="color:#e2e8f0;display:block;margin-bottom:0.25rem;">¿Cada cuánto se actualizan los precios y el stock?</strong>
+                        Nuestro sistema rota y verifica precios en vivo contra las tiendas integradas de forma continua, además de revalidar la oferta al abrir cada ficha de producto.
+                    </div>
+                    <div>
+                        <strong style="color:#e2e8f0;display:block;margin-bottom:0.25rem;">¿Cómo recibo avisos si baja una bicicleta?</strong>
+                        Abre cualquier modelo, fija tu precio objetivo y activa una alerta por correo para enterarte cuando baje de precio en cualquiera de las tiendas monitoreadas.
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
         <footer>
 
