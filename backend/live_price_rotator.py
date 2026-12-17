@@ -18,6 +18,7 @@ import threading
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 import cloudscraper
@@ -54,15 +55,19 @@ SHOPIFY_STORES = {
 
 SKIP_STORES = {"aliexpress"}
 
-_thread_local = threading.local()
-
-
-def get_scraper():
-    if not hasattr(_thread_local, "scraper"):
-        _thread_local.scraper = cloudscraper.create_scraper(
-            browser={"browser": "chrome", "platform": "windows", "mobile": False}
-        )
-    return _thread_local.scraper
+@contextmanager
+def managed_scraper():
+    """Crea una sesión cloudscraper y SIEMPRE cierra sus sockets al terminar (evita Errno 24 Too many open files)."""
+    scraper = cloudscraper.create_scraper(
+        browser={"browser": "chrome", "platform": "windows", "mobile": False}
+    )
+    try:
+        yield scraper
+    finally:
+        try:
+            scraper.close()
+        except Exception:
+            pass
 
 
 def get_db_conn():
@@ -254,78 +259,78 @@ def fetch_shopify_catalog(domain, max_pages=25):
     Descarga el catálogo completo Shopify /products.json con pacing por dominio (2.2s)
     y manejo de HTTP 429. Retorna (catalog_dict, catalog_complete_bool).
     """
-    scraper = get_scraper()
     catalog = {}
     catalog_complete = False
 
-    for page in range(1, max_pages + 1):
-        url = f"{domain.rstrip('/')}/products.json?limit=250&page={page}"
-        resp = None
-        for attempt in range(3):
-            try:
-                resp = scraper.get(url, headers=HEADERS, timeout=20)
-            except Exception as exc:
-                print(f"[Rotator][WARN] Shopify fetch error {url}: {exc}", flush=True)
-                time.sleep(2.5 * (attempt + 1))
-                continue
-
-            if resp.status_code == 429:
-                retry_after = resp.headers.get("Retry-After")
+    with managed_scraper() as scraper:
+        for page in range(1, max_pages + 1):
+            url = f"{domain.rstrip('/')}/products.json?limit=250&page={page}"
+            resp = None
+            for attempt in range(3):
                 try:
-                    wait_s = max(3.0, min(10.0, float(retry_after)))
-                except Exception:
-                    wait_s = 3.5 * (attempt + 1)
-                time.sleep(wait_s)
-                continue
-            break
+                    resp = scraper.get(url, headers=HEADERS, timeout=20)
+                except Exception as exc:
+                    print(f"[Rotator][WARN] Shopify fetch error {url}: {exc}", flush=True)
+                    time.sleep(2.5 * (attempt + 1))
+                    continue
 
-        if not resp or resp.status_code != 200:
-            break
+                if resp.status_code == 429:
+                    retry_after = resp.headers.get("Retry-After")
+                    try:
+                        wait_s = max(3.0, min(10.0, float(retry_after)))
+                    except Exception:
+                        wait_s = 3.5 * (attempt + 1)
+                    time.sleep(wait_s)
+                    continue
+                break
 
-        try:
-            products = resp.json().get("products", [])
-        except Exception:
-            break
+            if not resp or resp.status_code != 200:
+                break
 
-        if not products:
-            catalog_complete = True
-            break
+            try:
+                products = resp.json().get("products", [])
+            except Exception:
+                break
 
-        for product in products:
-            handle = product.get("handle")
-            if not handle:
-                continue
-            variants = product.get("variants") or []
-            avail_prices = []
-            all_prices = []
-            compares = []
-            any_available = False
+            if not products:
+                catalog_complete = True
+                break
 
-            for v in variants:
-                p = clean_price(v.get("price"))
-                c = clean_price(v.get("compare_at_price"))
-                is_avail = bool(v.get("available", True))
-                if p:
-                    all_prices.append(p)
-                    if is_avail:
-                        any_available = True
-                        avail_prices.append(p)
-                    if c and c > p:
-                        compares.append(c)
+            for product in products:
+                handle = product.get("handle")
+                if not handle:
+                    continue
+                variants = product.get("variants") or []
+                avail_prices = []
+                all_prices = []
+                compares = []
+                any_available = False
 
-            if not all_prices:
-                continue
+                for v in variants:
+                    p = clean_price(v.get("price"))
+                    c = clean_price(v.get("compare_at_price"))
+                    is_avail = bool(v.get("available", True))
+                    if p:
+                        all_prices.append(p)
+                        if is_avail:
+                            any_available = True
+                            avail_prices.append(p)
+                        if c and c > p:
+                            compares.append(c)
 
-            current = min(avail_prices) if avail_prices else min(all_prices)
-            old_price = max(compares) if compares and max(compares) > current else None
-            stock = 1 if any_available else 0
-            product_url = f"{domain.rstrip('/')}/products/{handle}"
-            catalog[normalize_url(product_url)] = (current, old_price, stock)
+                if not all_prices:
+                    continue
 
-        if len(products) < 250:
-            catalog_complete = True
-            break
-        time.sleep(2.2)
+                current = min(avail_prices) if avail_prices else min(all_prices)
+                old_price = max(compares) if compares and max(compares) > current else None
+                stock = 1 if any_available else 0
+                product_url = f"{domain.rstrip('/')}/products/{handle}"
+                catalog[normalize_url(product_url)] = (current, old_price, stock)
+
+            if len(products) < 250:
+                catalog_complete = True
+                break
+            time.sleep(2.2)
 
     return catalog, catalog_complete
 
@@ -340,63 +345,64 @@ def fetch_single_offer_live(offer):
     if store_key in SKIP_STORES:
         return {**offer, "status": "skipped", "error": "store skipped"}
 
-    scraper = get_scraper()
+    with managed_scraper() as scraper:
+        # Fast-path Shopify product JSON (/products/<handle>.json)
+        if store_key in SHOPIFY_STORES and "/products/" in url:
+            clean_u = url.split("?")[0].rstrip("/")
+            json_url = f"{clean_u}.json"
+            try:
+                r = scraper.get(json_url, headers=HEADERS, timeout=14)
+                if r.status_code in (404, 410):
+                    return {**offer, "status": "gone", "price": None, "old_price": None, "stock": 0}
+                if r.status_code == 200:
+                    prod = r.json().get("product") or {}
+                    variants = prod.get("variants") or []
+                    avail_prices, all_prices, compares = [], [], []
+                    any_avail = False
+                    for v in variants:
+                        p = clean_price(v.get("price"))
+                        c = clean_price(v.get("compare_at_price"))
+                        is_avail = bool(v.get("available", True))
+                        if p:
+                            all_prices.append(p)
+                            if is_avail:
+                                any_avail = True
+                                avail_prices.append(p)
+                            if c and c > p:
+                                compares.append(c)
+                    if all_prices:
+                        cur = min(avail_prices) if avail_prices else min(all_prices)
+                        old = max(compares) if compares and max(compares) > cur else None
+                        return {**offer, "status": "ok", "price": cur, "old_price": old, "stock": 1 if any_avail else 0}
+            except Exception:
+                pass
 
-    # Fast-path Shopify product JSON (/products/<handle>.json)
-    if store_key in SHOPIFY_STORES and "/products/" in url:
-        clean_u = url.split("?")[0].rstrip("/")
-        json_url = f"{clean_u}.json"
-        try:
-            r = scraper.get(json_url, headers=HEADERS, timeout=14)
-            if r.status_code in (404, 410):
-                return {**offer, "status": "gone", "price": None, "old_price": None, "stock": 0}
-            if r.status_code == 200:
-                prod = r.json().get("product") or {}
-                variants = prod.get("variants") or []
-                avail_prices, all_prices, compares = [], [], []
-                any_avail = False
-                for v in variants:
-                    p = clean_price(v.get("price"))
-                    c = clean_price(v.get("compare_at_price"))
-                    is_avail = bool(v.get("available", True))
-                    if p:
-                        all_prices.append(p)
-                        if is_avail:
-                            any_avail = True
-                            avail_prices.append(p)
-                        if c and c > p:
-                            compares.append(c)
-                if all_prices:
-                    cur = min(avail_prices) if avail_prices else min(all_prices)
-                    old = max(compares) if compares and max(compares) > cur else None
-                    return {**offer, "status": "ok", "price": cur, "old_price": old, "stock": 1 if any_avail else 0}
-        except Exception:
-            pass
+        # HTML / JSON-LD path with gentle retry
+        resp = None
+        last_error = None
+        for attempt in range(2):
+            try:
+                resp = scraper.get(url, headers=HEADERS, timeout=16, allow_redirects=True)
+            except Exception as exc:
+                last_error = str(exc)
+                time.sleep(1.2 * (attempt + 1))
+                continue
+            if resp.status_code in (429, 503):
+                last_error = f"HTTP {resp.status_code}"
+                time.sleep(2.0 * (attempt + 1))
+                continue
+            break
+        else:
+            return {**offer, "status": "failed", "error": last_error or "request failed"}
 
-    # HTML / JSON-LD path with gentle retry
-    resp = None
-    last_error = None
-    for attempt in range(2):
-        try:
-            resp = scraper.get(url, headers=HEADERS, timeout=16, allow_redirects=True)
-        except Exception as exc:
-            last_error = str(exc)
-            time.sleep(1.2 * (attempt + 1))
-            continue
-        if resp.status_code in (429, 503):
-            last_error = f"HTTP {resp.status_code}"
-            time.sleep(2.0 * (attempt + 1))
-            continue
-        break
-    else:
-        return {**offer, "status": "failed", "error": last_error or "request failed"}
+        if resp.status_code in (404, 410):
+            return {**offer, "status": "gone", "price": None, "old_price": None, "stock": 0}
+        if resp.status_code >= 400:
+            return {**offer, "status": "failed", "error": f"HTTP {resp.status_code}"}
 
-    if resp.status_code in (404, 410):
-        return {**offer, "status": "gone", "price": None, "old_price": None, "stock": 0}
-    if resp.status_code >= 400:
-        return {**offer, "status": "failed", "error": f"HTTP {resp.status_code}"}
+        html_text = resp.text
 
-    soup = BeautifulSoup(resp.text, "lxml")
+    soup = BeautifulSoup(html_text, "lxml")
     spec_price, spec_old = extract_specialized_pricing(soup) if "specialized" in store_key else (None, None)
     ld_price, ld_stock = extract_json_ld_info(soup)
     price = spec_price or ld_price or price_from_meta(soup) or price_from_visible_html(soup)

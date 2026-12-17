@@ -765,6 +765,7 @@ def check_and_update_news():
     with _news_update_lock:
         if _news_update_running:
             return
+    conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -794,7 +795,6 @@ def check_and_update_news():
                         should_update = True
                 else:
                     should_update = True
-        conn.close()
         
         if should_update:
             with _news_update_lock:
@@ -805,6 +805,9 @@ def check_and_update_news():
             threading.Thread(target=_run_news_update_background, daemon=True).start()
     except Exception as e:
         print(f"[News] Error checking/updating news in background: {e}")
+    finally:
+        if conn is not None:
+            conn.close()
 
 FALLBACK_NEWS = [
     {
