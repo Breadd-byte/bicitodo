@@ -657,6 +657,190 @@ function injectCyberCSS() {
             background: linear-gradient(90deg, #a855f7, #ec4899) !important;
             box-shadow: 0 0 8px rgba(236, 72, 153, 0.5) !important;
         }
+
+        /* =============================================
+           EDICIÓN NAVIDAD: GUIRNALDA, LUCES LED Y PILL FESTIVO
+           ============================================= */
+        @keyframes xmasTwinkleA {
+            0%, 100% { opacity: 1; filter: brightness(1.25); transform: scale(1.06); }
+            50% { opacity: 0.42; filter: brightness(0.75); transform: scale(0.94); }
+        }
+        @keyframes xmasTwinkleB {
+            0%, 100% { opacity: 0.48; filter: brightness(0.8); transform: scale(0.95); }
+            50% { opacity: 1; filter: brightness(1.3); transform: scale(1.08); }
+        }
+        @keyframes xmasShimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        @keyframes xmasSnowFloat {
+            0% { transform: translateY(-6px) translateX(0); opacity: 0; }
+            25% { opacity: 0.7; }
+            80% { opacity: 0.5; }
+            100% { transform: translateY(44px) translateX(8px); opacity: 0; }
+        }
+
+        #cyber-countdown-banner.banner-navidad {
+            position: relative !important;
+            overflow: hidden !important;
+            background: linear-gradient(135deg, #071e14 0%, #2b0b16 50%, #092017 100%) !important;
+            border-bottom: 1px solid rgba(251, 191, 36, 0.42) !important;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(251, 191, 36, 0.2) !important;
+            padding-top: 22px !important;
+            padding-bottom: 12px !important;
+        }
+        .xmas-garland-wrap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 22px;
+            pointer-events: none;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding: 0 8px;
+            z-index: 2;
+        }
+        .xmas-garland-wire {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 16px;
+            pointer-events: none;
+        }
+        .xmas-bulb {
+            position: relative;
+            top: 6px;
+            width: 8px;
+            height: 11px;
+            border-radius: 50% 50% 45% 45%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .xmas-bulb::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 2px;
+            width: 4px;
+            height: 3px;
+            background: #94a3b8;
+            border-radius: 1px;
+        }
+        .xmas-bulb.red {
+            background: radial-gradient(circle at 35% 30%, #fecdd3, #ef4444 65%, #991b1b);
+            box-shadow: 0 0 10px #ef4444, 0 0 18px rgba(239, 68, 68, 0.65);
+            animation: xmasTwinkleA 2.2s ease-in-out infinite;
+        }
+        .xmas-bulb.gold {
+            background: radial-gradient(circle at 35% 30%, #fef9c3, #fbbf24 65%, #b45309);
+            box-shadow: 0 0 10px #fbbf24, 0 0 18px rgba(251, 191, 36, 0.7);
+            animation: xmasTwinkleB 2.6s ease-in-out infinite;
+        }
+        .xmas-bulb.green {
+            background: radial-gradient(circle at 35% 30%, #bbf7d0, #22c55e 65%, #15803d);
+            box-shadow: 0 0 10px #22c55e, 0 0 18px rgba(34, 197, 94, 0.65);
+            animation: xmasTwinkleA 2.9s ease-in-out infinite 0.5s;
+        }
+        .xmas-bulb.ice {
+            background: radial-gradient(circle at 35% 30%, #e0f2fe, #38bdf8 65%, #0369a1);
+            box-shadow: 0 0 10px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.65);
+            animation: xmasTwinkleB 2.4s ease-in-out infinite 0.3s;
+        }
+        .xmas-snowflake {
+            position: absolute;
+            top: 4px;
+            color: rgba(255, 255, 255, 0.55);
+            font-size: 10px;
+            pointer-events: none;
+            animation: xmasSnowFloat 5.5s linear infinite;
+            z-index: 1;
+        }
+        #cyber-countdown-banner.banner-navidad .cyber-banner-inner {
+            position: relative;
+            z-index: 3;
+        }
+        #cyber-countdown-banner.banner-navidad .cyber-banner-clock {
+            background: rgba(10, 14, 23, 0.65) !important;
+            border: 1px solid rgba(251, 191, 36, 0.45) !important;
+            color: #fde68a !important;
+            box-shadow: 0 0 12px rgba(251, 191, 36, 0.2) !important;
+        }
+        #cyber-countdown-banner.banner-navidad .btn-cyber-banner {
+            background: linear-gradient(120deg, #dc2626 0%, #b91c1c 45%, #f59e0b 100%) !important;
+            background-size: 200% auto !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(254, 240, 138, 0.55) !important;
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45) !important;
+            font-weight: 800 !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        #cyber-countdown-banner.banner-navidad .btn-cyber-banner:hover {
+            transform: translateY(-1px) scale(1.03);
+            background-position: right center !important;
+            box-shadow: 0 6px 20px rgba(251, 191, 36, 0.45) !important;
+        }
+
+        /* Botón/Logo Especial Navidad en el Navbar */
+        #nav-cyber.nav-navidad {
+            position: relative !important;
+            background: linear-gradient(135deg, rgba(185, 28, 28, 0.92) 0%, rgba(220, 38, 38, 0.9) 55%, rgba(21, 128, 61, 0.92) 100%) !important;
+            color: #fffbeb !important;
+            border: 1px solid rgba(251, 191, 36, 0.75) !important;
+            border-radius: 999px !important;
+            padding: 0.42rem 0.95rem !important;
+            font-weight: 800 !important;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+            gap: 0.45rem !important;
+            overflow: visible !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        #nav-cyber.nav-navidad:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.55), 0 4px 12px rgba(185, 28, 28, 0.45) !important;
+        }
+        #nav-cyber.nav-navidad .nav-xmas-lights {
+            position: absolute;
+            top: -5px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+        #nav-cyber.nav-navidad .nav-xmas-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        #nav-cyber.nav-navidad .nav-xmas-dot.d1 { background: #fde047; box-shadow: 0 0 6px #fde047; animation: xmasTwinkleA 1.8s infinite; }
+        #nav-cyber.nav-navidad .nav-xmas-dot.d2 { background: #4ade80; box-shadow: 0 0 6px #4ade80; animation: xmasTwinkleB 2.1s infinite; }
+        #nav-cyber.nav-navidad .nav-xmas-dot.d3 { background: #f87171; box-shadow: 0 0 6px #f87171; animation: xmasTwinkleA 2.3s infinite 0.4s; }
+        #nav-cyber.nav-navidad .nav-xmas-dot.d4 { background: #38bdf8; box-shadow: 0 0 6px #38bdf8; animation: xmasTwinkleB 1.9s infinite 0.2s; }
+
+        /* Tema navideño cuando se activa la vista de Ofertas de Navidad */
+        body.cyber-theme.event-navidad {
+            background-color: #07140f !important;
+            background-image: radial-gradient(circle at 50% 15%, #230c14 0%, #07140f 70%) !important;
+            --primary: #fbbf24 !important;
+            --primary-dark: #d97706 !important;
+            --primary-glow: rgba(251, 191, 36, 0.25) !important;
+            --accent: #ef4444 !important;
+            --accent-glow: rgba(239, 68, 68, 0.25) !important;
+        }
+        body.cyber-theme.event-navidad .card-badge-cyber {
+            background: linear-gradient(135deg, #b91c1c, #dc2626) !important;
+            color: #fef3c7 !important;
+            border: 1px solid #fbbf24 !important;
+            box-shadow: 0 2px 10px rgba(220, 38, 38, 0.4) !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .xmas-bulb, .xmas-snowflake, .nav-xmas-dot { animation: none !important; }
+        }
     `;
     document.head.appendChild(style);
 }
@@ -704,17 +888,66 @@ function startCyberCountdown() {
     countdownInterval = setInterval(updateClock, 1000);
 }
 
+function ensureXmasGarlandDecor(bannerEl) {
+    if (!bannerEl || bannerEl.querySelector('.xmas-garland-wrap')) return;
+    const wireSvg = `
+        <svg class="xmas-garland-wire" viewBox="0 0 1200 18" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,2 Q150,15 300,3 T600,3 T900,3 T1200,2" fill="none" stroke="rgba(34,197,94,0.48)" stroke-width="2.2"/>
+            <path d="M0,3 Q150,16 300,4 T600,4 T900,4 T1200,3" fill="none" stroke="rgba(251,191,36,0.28)" stroke-width="1"/>
+        </svg>`;
+    const colors = ['red', 'gold', 'green', 'ice'];
+    const bulbs = Array.from({ length: 24 }, (_, idx) => `<span class="xmas-bulb ${colors[idx % colors.length]}"></span>`).join('');
+    const garland = document.createElement('div');
+    garland.className = 'xmas-garland-wrap';
+    garland.setAttribute('aria-hidden', 'true');
+    garland.innerHTML = wireSvg + bulbs;
+    bannerEl.prepend(garland);
+
+    const snowPositions = [8, 22, 37, 52, 68, 81, 93];
+    snowPositions.forEach((leftPct, i) => {
+        const flake = document.createElement('span');
+        flake.className = 'xmas-snowflake';
+        flake.setAttribute('aria-hidden', 'true');
+        flake.textContent = '❄';
+        flake.style.left = `${leftPct}%`;
+        flake.style.animationDelay = `${(i * 0.85).toFixed(2)}s`;
+        bannerEl.appendChild(flake);
+    });
+}
+
 function checkCyberStatus() {
     const navCyber = document.getElementById('nav-cyber');
     const cyberBanner = document.getElementById('cyber-countdown-banner');
     const activeEvt = getActiveSeasonalEvent();
     
     if (activeEvt) {
+        injectCyberCSS();
+        const isNavidad = activeEvt.key === 'navidad';
+        document.body?.classList.toggle('event-navidad', isNavidad);
+
         if (navCyber) {
-            navCyber.innerHTML = `<i class="fa-solid ${activeEvt.icon}"></i> ${activeEvt.label}`;
+            navCyber.classList.toggle('nav-navidad', isNavidad);
+            if (isNavidad) {
+                navCyber.innerHTML = `
+                    <span class="nav-xmas-lights" aria-hidden="true">
+                        <span class="nav-xmas-dot d1"></span>
+                        <span class="nav-xmas-dot d2"></span>
+                        <span class="nav-xmas-dot d3"></span>
+                        <span class="nav-xmas-dot d4"></span>
+                    </span>
+                    <i class="fa-solid fa-tree" style="color:#fde047;"></i>
+                    <span>Navidad</span>
+                `;
+            } else {
+                navCyber.innerHTML = `<i class="fa-solid ${activeEvt.icon}"></i> ${activeEvt.label}`;
+            }
             navCyber.style.display = 'inline-flex';
         }
         if (cyberBanner) {
+            cyberBanner.classList.toggle('banner-navidad', isNavidad);
+            if (isNavidad) {
+                ensureXmasGarlandDecor(cyberBanner);
+            }
             const labelSpan = cyberBanner.querySelector('.cyber-banner-inner > span');
             const ctaBtn = cyberBanner.querySelector('.btn-cyber-banner');
             if (labelSpan) labelSpan.textContent = activeEvt.bannerText;
@@ -723,8 +956,15 @@ function checkCyberStatus() {
         }
         startCyberCountdown();
     } else {
-        if (navCyber) navCyber.style.display = 'none';
-        if (cyberBanner) cyberBanner.style.display = 'none';
+        document.body?.classList.remove('event-navidad');
+        if (navCyber) {
+            navCyber.classList.remove('nav-navidad');
+            navCyber.style.display = 'none';
+        }
+        if (cyberBanner) {
+            cyberBanner.classList.remove('banner-navidad');
+            cyberBanner.style.display = 'none';
+        }
         if (isCyberMode) {
             isCyberMode = false;
             document.body?.classList.remove('cyber-theme');
