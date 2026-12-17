@@ -469,13 +469,13 @@ def get_productos(
             else "ORDER BY stock DESC, CASE WHEN category = 'bicicletas' THEN 0 WHEN category = 'accesorios' THEN 1 ELSE 2 END, brand_match_rank ASC, rn ASC, store_id ASC"
         )
         if sort_by == "price-asc":
-            order_sql = "ORDER BY price_normal ASC"
+            order_sql = "ORDER BY stock DESC, price_normal ASC"
         elif sort_by == "price-desc":
-            order_sql = "ORDER BY price_normal DESC"
+            order_sql = "ORDER BY stock DESC, price_normal DESC"
         elif sort_by == "discount":
-            order_sql = "ORDER BY (CAST(price_card AS REAL) - price_normal) / price_card DESC"
+            order_sql = "ORDER BY stock DESC, CASE WHEN price_card IS NOT NULL AND price_card > price_normal THEN (CAST(price_card AS REAL) - price_normal) / price_card ELSE 0 END DESC, price_normal ASC"
         elif sort_by == "stores":
-            order_sql = "ORDER BY offer_count DESC, price_normal ASC"
+            order_sql = "ORDER BY stock DESC, offer_count DESC, price_normal ASC"
         elif sort_by == "sales":
             order_sql = "ORDER BY sales_count DESC"
         elif sort_by == "rating":

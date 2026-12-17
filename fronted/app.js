@@ -334,16 +334,112 @@ function getStoreInitials(offer = {}) {
     return initials || String(offer.storeKey || 'T').slice(0, 2).toUpperCase();
 }
 
-const CYBER_END_TIME = new Date("2026-06-03T23:59:59-04:00");
 let isCyberMode = false;
 
-function isCyberActive() {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('test_cyber') === 'expired') return false;
-    if (urlParams.get('test_cyber') === 'active') return true;
-    
+function _nthWeekdayOfMonth(year, monthIndex, weekday, nth) {
+    // nth > 0: 1st, 2nd... weekday; nth === -1: last weekday of month
+    if (nth > 0) {
+        const first = new Date(year, monthIndex, 1);
+        const offset = (weekday - first.getDay() + 7) % 7;
+        return new Date(year, monthIndex, 1 + offset + (nth - 1) * 7, 0, 0, 0);
+    }
+    const last = new Date(year, monthIndex + 1, 0);
+    const offset = (last.getDay() - weekday + 7) % 7;
+    return new Date(year, monthIndex, last.getDate() - offset, 0, 0, 0);
+}
+
+function getChileSeasonalEvents(year) {
+    // CyberDay Chile: último lunes de mayo (4 días: lunes 00:00 a jueves 23:59)
+    const cyberDayStart = _nthWeekdayOfMonth(year, 4, 1, -1);
+    const cyberDayEnd = new Date(cyberDayStart.getFullYear(), cyberDayStart.getMonth(), cyberDayStart.getDate() + 3, 23, 59, 59);
+
+    // CyberMonday Chile: primer lunes de octubre (4 días)
+    const cyberMonStart = _nthWeekdayOfMonth(year, 9, 1, 1);
+    const cyberMonEnd = new Date(cyberMonStart.getFullYear(), cyberMonStart.getMonth(), cyberMonStart.getDate() + 3, 23, 59, 59);
+
+    // Black Friday Chile: último viernes de noviembre (4 días hasta lunes Cyber)
+    const bfStart = _nthWeekdayOfMonth(year, 10, 5, -1);
+    const bfEnd = new Date(bfStart.getFullYear(), bfStart.getMonth(), bfStart.getDate() + 3, 23, 59, 59);
+
+    return [
+        {
+            key: 'verano',
+            label: 'Liquidación Verano',
+            badge: 'Verano',
+            icon: 'fa-sun',
+            bannerText: '☀️ Liquidación de Verano en Tiendas de Ciclismo — termina en:',
+            ctaText: 'Ver Ofertas de Verano',
+            minDiscount: 15,
+            start: new Date(year, 0, 15, 0, 0, 0),
+            end: new Date(year, 0, 31, 23, 59, 59)
+        },
+        {
+            key: 'cyberday',
+            label: 'CyberDay',
+            badge: 'CyberDay',
+            icon: 'fa-bolt-lightning',
+            bannerText: '⚡ Tiempo restante para que finalice el CyberDay de Ciclismo:',
+            ctaText: 'Ver Ofertas CyberDay',
+            minDiscount: 20,
+            start: cyberDayStart,
+            end: cyberDayEnd
+        },
+        {
+            key: 'cybermonday',
+            label: 'CyberMonday',
+            badge: 'CyberMonday',
+            icon: 'fa-bolt-lightning',
+            bannerText: '⚡ Tiempo restante para que finalice el CyberMonday de Ciclismo:',
+            ctaText: 'Ver Ofertas CyberMonday',
+            minDiscount: 20,
+            start: cyberMonStart,
+            end: cyberMonEnd
+        },
+        {
+            key: 'blackfriday',
+            label: 'Black Friday',
+            badge: 'Black Friday',
+            icon: 'fa-fire',
+            bannerText: '🖤 Black Friday Ciclismo Chile — ofertas reales terminan en:',
+            ctaText: 'Ver Ofertas Black Friday',
+            minDiscount: 20,
+            start: bfStart,
+            end: bfEnd
+        },
+        {
+            key: 'navidad',
+            label: 'Especial Navidad',
+            badge: 'Navidad',
+            icon: 'fa-gift',
+            bannerText: '🎄 Especial Navidad Ciclismo Chile — mejores ofertas terminan en:',
+            ctaText: 'Ver Ofertas de Navidad',
+            minDiscount: 15,
+            start: new Date(year, 11, 10, 0, 0, 0),
+            end: new Date(year, 11, 24, 23, 59, 59)
+        }
+    ];
+}
+
+function getActiveSeasonalEvent() {
     const now = new Date();
-    return now < CYBER_END_TIME;
+    const events = getChileSeasonalEvents(now.getFullYear());
+    const urlParams = new URLSearchParams(window.location.search);
+    const testEvent = (urlParams.get('test_event') || '').toLowerCase();
+    if (testEvent === 'none' || urlParams.get('test_cyber') === 'expired') return null;
+    if (testEvent) {
+        const matched = events.find(e => e.key === testEvent);
+        if (matched) {
+            return { ...matched, end: new Date(now.getTime() + 48 * 3600 * 1000) };
+        }
+    }
+    if (urlParams.get('test_cyber') === 'active') {
+        return { ...events[1], end: new Date(now.getTime() + 48 * 3600 * 1000) };
+    }
+    return events.find(e => now >= e.start && now <= e.end) || null;
+}
+
+function isCyberActive() {
+    return Boolean(getActiveSeasonalEvent());
 }
 
 function generateRadarData(product) {
@@ -573,8 +669,14 @@ function startCyberCountdown() {
     if (!clockEl) return;
     
     function updateClock() {
+        const activeEvt = getActiveSeasonalEvent();
+        if (!activeEvt) {
+            clearInterval(countdownInterval);
+            checkCyberStatus();
+            return;
+        }
         const now = new Date();
-        const diff = CYBER_END_TIME - now;
+        const diff = activeEvt.end - now;
         
         if (diff <= 0) {
             clearInterval(countdownInterval);
@@ -605,10 +707,20 @@ function startCyberCountdown() {
 function checkCyberStatus() {
     const navCyber = document.getElementById('nav-cyber');
     const cyberBanner = document.getElementById('cyber-countdown-banner');
+    const activeEvt = getActiveSeasonalEvent();
     
-    if (isCyberActive()) {
-        if (navCyber) navCyber.style.display = 'inline-flex';
-        if (cyberBanner) cyberBanner.style.display = 'block';
+    if (activeEvt) {
+        if (navCyber) {
+            navCyber.innerHTML = `<i class="fa-solid ${activeEvt.icon}"></i> ${activeEvt.label}`;
+            navCyber.style.display = 'inline-flex';
+        }
+        if (cyberBanner) {
+            const labelSpan = cyberBanner.querySelector('.cyber-banner-inner > span');
+            const ctaBtn = cyberBanner.querySelector('.btn-cyber-banner');
+            if (labelSpan) labelSpan.textContent = activeEvt.bannerText;
+            if (ctaBtn) ctaBtn.textContent = activeEvt.ctaText;
+            cyberBanner.style.display = 'block';
+        }
         startCyberCountdown();
     } else {
         if (navCyber) navCyber.style.display = 'none';
@@ -2488,14 +2600,15 @@ activateDeals = window.activateDeals = function(event) {
 
 activateCyberMode = window.activateCyberMode = function(event) {
     if (event) event.preventDefault();
-    if (!isCyberActive()) {
-        showToast("El Cyber 2026 ha finalizado. ¡Nos vemos en el próximo evento!");
+    const activeEvt = getActiveSeasonalEvent();
+    if (!activeEvt) {
+        showToast("No hay un evento especial activo hoy. ¡Revisa nuestras Ofertas diarias!");
         checkCyberStatus();
         return;
     }
     
-    // Reset filters and apply 20% discount filter for Cyber Days
-    state.filters = { search: '', priceMin: null, priceMax: null, stores: [], types: [], wheelSizes: [], brands: [], budgetRange: null, dynTypes: [], discountMin: 20 };
+    // Reset filters and apply event minimum discount filter
+    state.filters = { search: '', priceMin: null, priceMax: null, stores: [], types: [], wheelSizes: [], brands: [], budgetRange: null, dynTypes: [], discountMin: activeEvt.minDiscount || 20 };
     state.currentPage = 1;
     state.isInternationalMode = false;
     
@@ -3057,10 +3170,11 @@ async function render(forceFetch = true) {
             
             // If in Cyber Mode, only show items with significant discounts (>= 20%)
             if (isCyberMode) {
+                const evtMin = getActiveSeasonalEvent()?.minDiscount || 20;
                 rawPageItems = rawPageItems.filter(product => {
                     const best = [...product.offers].sort((o1, o2) => o1.price - o2.price)[0];
                     const disc = best.oldPrice ? Math.round((1 - best.price / best.oldPrice) * 100) : 0;
-                    return disc >= 20;
+                    return disc >= evtMin;
                 });
             }
             
@@ -3263,8 +3377,11 @@ async function render(forceFetch = true) {
                 ? `${storeNames[0]} y ${storeNames.length - 1} tienda${storeNames.length - 1 > 1 ? 's' : ''} más`
                 : (storeNames[0] || 'Tienda disponible');
 
-            const cyberBadgeHtml = (isCyberMode && discount >= 20)
-                ? `<span class="card-badge card-badge-cyber">Cyber -${discount}%</span>`
+            const activeEventObj = getActiveSeasonalEvent();
+            const eventBadgeLabel = activeEventObj ? activeEventObj.badge : 'Cyber';
+            const eventMinDisc = activeEventObj ? (activeEventObj.minDiscount || 20) : 20;
+            const cyberBadgeHtml = (isCyberMode && discount >= eventMinDisc)
+                ? `<span class="card-badge card-badge-cyber">${eventBadgeLabel} -${discount}%</span>`
                 : (discount >= 10 ? `<span class="card-badge card-badge-discount">-${discount}%</span>` : '');
 
             const intlBadgeHtml = isIntlProduct
